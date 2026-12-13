@@ -991,9 +991,15 @@ async def ws_pause_timer(hass, connection, msg) -> None:
         return
     try:
         if msg["paused"]:
-            manager.pause_timer(timer.id)
+            if hasattr(manager, "async_pause_timer"):
+                await manager.async_pause_timer(timer.id)
+            else:
+                manager.pause_timer(timer.id)
         else:
-            manager.unpause_timer(timer.id)
+            if hasattr(manager, "async_unpause_timer"):
+                await manager.async_unpause_timer(timer.id)
+            else:
+                manager.unpause_timer(timer.id)
         connection.send_result(msg["id"], {"success": True})
     except Exception as err:
         _LOGGER.warning("Failed to change timer %s: %s", timer.id, err)
@@ -1035,7 +1041,10 @@ async def ws_cancel_timer(
         return
 
     try:
-        timer_manager.cancel_timer(timer_id)
+        if hasattr(timer_manager, "async_cancel_timer"):
+            await timer_manager.async_cancel_timer(timer_id)
+        else:
+            timer_manager.cancel_timer(timer_id)
         connection.send_result(msg["id"], {"success": True})
     except Exception as err:
         _LOGGER.warning("Failed to cancel timer %s: %s", timer_id, err)
